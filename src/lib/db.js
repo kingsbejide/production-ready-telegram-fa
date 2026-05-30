@@ -38,6 +38,12 @@ async function ensureIndexes(database) {
   await database.collection('chat_settings').createIndex({ chatId: 1 }, { unique: true });
   await database.collection('market_snapshots').createIndex({ entryId: 1 }, { unique: true });
   await database.collection('alert_history').createIndex({ chatId: 1, createdAt: -1 });
+  await database.collection('scan_reports').createIndex({ chatId: 1, target: 1, createdAt: -1 });
+  await database.collection('scan_reports').createIndex({ targetKey: 1, createdAt: -1 });
+  await database.collection('snipe_entries').createIndex({ chatId: 1, status: 1, createdAt: -1 });
+  await database.collection('snipe_entries').createIndex({ shortId: 1 }, { unique: true });
+  await database.collection('trade_history').createIndex({ chatId: 1, createdAt: -1 });
+  await database.collection('trade_history').createIndex({ shortId: 1 }, { unique: true });
 }
 
 export async function closeDb() {

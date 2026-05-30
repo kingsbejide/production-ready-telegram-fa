@@ -24,6 +24,11 @@ async function boot() {
     log.info('boot start', {
       telegramBotTokenSet: Boolean(cfg.TELEGRAM_BOT_TOKEN),
       mongodbUriSet: Boolean(cfg.MONGODB_URI),
+      tradingEnabled: Boolean(cfg.TRADING_ENABLED),
+      evmRpcUrlSet: Boolean(cfg.EVM_RPC_URL),
+      solanaRpcUrlSet: Boolean(cfg.SOLANA_RPC_URL),
+      riskApiKeySet: Boolean(cfg.RISK_API_KEY),
+      walletPrivateKeySet: Boolean(cfg.TRADING_WALLET_PRIVATE_KEY),
     });
 
     if (!cfg.TELEGRAM_BOT_TOKEN) {
@@ -42,11 +47,17 @@ async function boot() {
     await bot.api.setMyCommands([
       { command: 'start', description: 'Welcome and safety summary' },
       { command: 'help', description: 'Show commands and admin rules' },
+      { command: 'scan', description: 'Scan token or pair risk' },
+      { command: 'risk', description: 'Alias for scan' },
+      { command: 'snipe', description: 'Create guarded snipe target' },
+      { command: 'snipes', description: 'List snipe targets' },
+      { command: 'cancelsnipe', description: 'Cancel a snipe target' },
+      { command: 'trade', description: 'Guarded trade preview and confirmation' },
       { command: 'watch', description: 'Add token contract or DEX pair URL' },
       { command: 'unwatch', description: 'Remove a watch entry' },
       { command: 'list', description: 'Show active watch entries' },
-      { command: 'settings', description: 'Show or update alert thresholds' },
-      { command: 'status', description: 'Show health and polling state' },
+      { command: 'settings', description: 'Show or update alert and sniper settings' },
+      { command: 'status', description: 'Show health, trading, and polling state' },
       { command: 'pause', description: 'Admin only pause alerts' },
       { command: 'resume', description: 'Admin only resume alerts' },
     ]);

@@ -9,6 +9,13 @@ const DEFAULT_SETTINGS = {
   pollIntervalSec: 30,
   alertCooldownSec: 900,
   paused: false,
+  defaultSlippageBps: 100,
+  maxSpend: 0.05,
+  minLiquidityUsd: 10000,
+  maxSellTaxPct: 15,
+  maxBuyTaxPct: 15,
+  minRiskScore: 70,
+  snipePollIntervalSec: 20,
 };
 
 function now() {
@@ -33,6 +40,7 @@ export function createStore(db) {
     watches: new Map(),
     snapshots: new Map(),
     alerts: [],
+    scans: [],
   };
 
   function memWatches(chatId) {
@@ -70,10 +78,7 @@ export function createStore(db) {
       mem.chats.set(String(chat.id), { ...mutable, createdAt: now() });
       return run('chats', 'updateOne', (col) => col.updateOne(
         { chatId: String(chat.id) },
-        {
-          $setOnInsert: { createdAt: now() },
-          $set: mutable,
-        },
+        { $setOnInsert: { createdAt: now() }, $set: mutable },
         { upsert: true },
       ), () => null);
     },
@@ -94,10 +99,7 @@ export function createStore(db) {
       mem.settings.set(key, next);
       return run('chat_settings', 'updateOne', (col) => col.updateOne(
         { chatId: key },
-        {
-          $setOnInsert: { createdAt: now() },
-          $set: next,
-        },
+        { $setOnInsert: { createdAt: now() }, $set: next },
         { upsert: true },
       ), () => null);
     },
@@ -136,14 +138,7 @@ export function createStore(db) {
       if (!db) return count;
       return run('watchlist_entries', 'updateMany', async (col) => {
         const res = await col.updateMany(
-          {
-            chatId: key,
-            active: true,
-            $or: [
-              { shortId: selector },
-              { target: selector },
-            ],
-          },
+          { chatId: key, active: true, $or: [{ shortId: selector }, { target: selector }] },
           { $set: { active: false, updatedAt: now() } },
         );
         return res.modifiedCount || count;
@@ -152,13 +147,8 @@ export function createStore(db) {
 
     async listWatches(chatId, activeOnly = true) {
       const key = String(chatId);
-      if (!db) {
-        return memWatches(key).filter((row) => !activeOnly || row.active);
-      }
-      return run('watchlist_entries', 'find', (col) => col.find({
-        chatId: key,
-        ...(activeOnly ? { active: true } : {}),
-      }).sort({ }).toArray(), () => memWatches(key).filter((row) => !activeOnly || row.active));
+      if (!db) return memWatches(key).filter((row) => !activeOnly || row.active);
+      return run('watchlist_entries', 'find', (col) => col.find({ chatId: key, ...(activeOnly ? { active: true } : {}) }).toArray(), () => memWatches(key).filter((row) => !activeOnly || row.active));
     },
 
     async listActiveWatches() {
@@ -172,10 +162,7 @@ export function createStore(db) {
       mem.snapshots.set(key, mutable);
       return run('market_snapshots', 'updateOne', (col) => col.updateOne(
         { entryId: key },
-        {
-          $setOnInsert: { createdAt: now() },
-          $set: mutable,
-        },
+        { $setOnInsert: { }, $set: mutable },
         { upsert: true },
       ), () => null);
     },
@@ -191,6 +178,74 @@ export function createStore(db) {
         { $set: { lastAlertAt: at, updatedAt: at } },
       ), () => null);
       return run('alert_history', 'insertOne', (col) => col.insertOne({ ...alert, }), () => null);
+    },
+
+    async saveScanReport(chatId, userId, report) {
+      const row = { ...report, chatId: String(chatId), userId: String(userId || ''), createdAt: now() };
+      mem.scans.push(row);
+      if (mem.scans.length > 500) mem.scans.splice(0, mem.scans.length - 500);
+      if (!db) return row;
+      return run('scan_reports', 'insertOne', async (col) => {
+        await col.insertOne(row);
+        return row;
+      }, () => row);
+    },
+
+    async getLatestScanByTarget(target) {
+      const key = String(target || '').trim().toLowerCase();
+      if (!db) return [...mem.scans].reverse().find((row) => row.targetKey === key || String(row.target).toLowerCase() === key) || null;
+      return run('scan_reports', 'findOne', (col) => col.findOne({ $or: [{ targetKey: key }, { target }] }, { sort: { createdAt: -1 } }), () => null);
+    },
+
+    async createSnipe(data) {
+      if (!db) return null;
+      const at = now();
+      const row = cleanMutable({ ...data, shortId: shortId(), chatId: String(data.chatId), ownerUserId: String(data.ownerUserId || ''), createdAt: at, updatedAt: at });
+      row.createdAt = at;
+      await run('snipe_entries', 'insertOne', (col) => col.insertOne(row), () => null);
+      return row;
+    },
+
+    async getSnipe(chatId, selector) {
+      if (!db) return null;
+      const key = String(selector || '').trim();
+      return run('snipe_entries', 'findOne', (col) => col.findOne({ chatId: String(chatId), $or: [{ shortId: key }, { target: key }] }), () => null);
+    },
+
+    async updateSnipe(shortIdValue, patch) {
+      if (!db) return null;
+      const mutable = cleanMutable({ ...patch, updatedAt: now() });
+      return run('snipe_entries', 'updateOne', (col) => col.updateOne({ shortId: String(shortIdValue) }, { $set: mutable }), () => null);
+    },
+
+    async listSnipes(chatId) {
+      if (!db) return [];
+      return run('snipe_entries', 'find', (col) => col.find({ chatId: String(chatId) }).sort({ createdAt: -1 }).limit(25).toArray(), () => []);
+    },
+
+    async listActiveSnipes() {
+      if (!db) return [];
+      return run('snipe_entries', 'findActive', (col) => col.find({ status: 'active' }).toArray(), () => []);
+    },
+
+    async createTrade(data) {
+      if (!db) return null;
+      const at = now();
+      const row = cleanMutable({ ...data, shortId: shortId(), chatId: String(data.chatId), ownerUserId: String(data.ownerUserId || ''), createdAt: at, updatedAt: at });
+      row.createdAt = at;
+      await run('trade_history', 'insertOne', (col) => col.insertOne(row), () => null);
+      return row;
+    },
+
+    async getTrade(chatId, selector) {
+      if (!db) return null;
+      return run('trade_history', 'findOne', (col) => col.findOne({ chatId: String(chatId), shortId: String(selector) }), () => null);
+    },
+
+    async updateTrade(shortIdValue, patch) {
+      if (!db) return null;
+      const mutable = cleanMutable({ ...patch, updatedAt: now() });
+      return run('trade_history', 'updateOne', (col) => col.updateOne({ shortId: String(shortIdValue) }, { $set: mutable }), () => null);
     },
   };
 }

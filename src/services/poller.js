@@ -2,6 +2,8 @@ import { cfg } from '../lib/config.js';
 import { log, safeErr } from '../lib/log.js';
 import { fetchMarket } from './market.js';
 import { formatAlert } from './format.js';
+import { scanRisk } from './risk.js';
+import { executeTrade, tradingStatus } from './trading.js';
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -21,6 +23,8 @@ export function createPoller({ bot, store }) {
   let stopped = false;
   let cycles = 0;
   let lastCycleAt = null;
+  let lastSnipeCycleAt = null;
+  let lastTradeError = '';
   let lastError = '';
   let lastMemLog = 0;
   const lastPollByChat = new Map();
@@ -39,14 +43,7 @@ export function createPoller({ bot, store }) {
     }
   }
 
-  async function cycle() {
-    cycles += 1;
-    lastCycleAt = new Date();
-    log.info('market polling cycle', { cycle: cycles });
-
-    const active = await store.listActiveWatches();
-    const now = Date.now();
-
+  async function watchCycle(active, now) {
     for (const entry of active) {
       const settings = await store.getSettings(entry.chatId);
       if (settings.paused) continue;
@@ -57,6 +54,8 @@ export function createPoller({ bot, store }) {
 
       try {
         const snapshot = await fetchMarket(entry.target);
+        const latestRisk = await store.getLatestScanByTarget(entry.target);
+        if (latestRisk) snapshot.risk = { verdict: latestRisk.verdict, score: latestRisk.score };
         await store.saveSnapshot(entry.shortId, snapshot);
         const reasons = shouldAlert(snapshot, settings);
         if (reasons.length === 0) continue;
@@ -78,6 +77,56 @@ export function createPoller({ bot, store }) {
         log.warn('poll entry failed', { chatId: String(entry.chatId), entryId: entry.shortId, err: lastError });
       }
     }
+  }
+
+  async function snipeCycle() {
+    lastSnipeCycleAt = new Date();
+    const snipes = await store.listActiveSnipes();
+    log.info('active snipe checks', { activeSnipeCount: snipes.length });
+
+    for (const snipe of snipes) {
+      try {
+        const settings = await store.getSettings(snipe.chatId);
+        const risk = await scanRisk(snipe.target, settings);
+        await store.updateSnipe(snipe.shortId, { latestRiskSnapshot: risk, chain: risk.resolved?.chain || snipe.chain });
+
+        if (risk.verdict !== 'SAFE' || risk.score < Number(settings.minRiskScore || 70)) {
+          continue;
+        }
+        if (Number(risk.market?.liquidityUsd || 0) < Number(settings.minLiquidityUsd || 0)) {
+          continue;
+        }
+
+        const status = tradingStatus(risk.resolved?.chain);
+        if (!status.ready) {
+          lastTradeError = 'Trading disabled or missing wallet/RPC configuration.';
+          await store.updateSnipe(snipe.shortId, { status: 'blocked_config', lastError: lastTradeError });
+          continue;
+        }
+
+        const result = await executeTrade({ side: 'buy', amount: snipe.amount, target: snipe.target, risk });
+        if (result.ok) {
+          await store.updateSnipe(snipe.shortId, { status: 'completed', txId: result.txId || '', completedAt: new Date() });
+          await bot.api.sendMessage(snipe.chatId, `Snipe ${snipe.shortId} completed. Tx: ${result.txId || 'submitted'}`);
+        } else {
+          lastTradeError = result.reason || 'Trade execution failed.';
+          await store.updateSnipe(snipe.shortId, { status: 'failed', lastError: lastTradeError });
+        }
+      } catch (err) {
+        lastTradeError = safeErr(err);
+        log.warn('snipe check failed', { snipeId: snipe.shortId, err: lastTradeError });
+      }
+    }
+  }
+
+  async function cycle() {
+    cycles += 1;
+    lastCycleAt = new Date();
+    log.info('market polling cycle', { cycle: cycles });
+    const active = await store.listActiveWatches();
+    const now = Date.now();
+    await watchCycle(active, now);
+    await snipeCycle();
 
     if (Date.now() - lastMemLog > 60000) {
       lastMemLog = Date.now();
@@ -112,6 +161,8 @@ export function createPoller({ bot, store }) {
       running,
       cycles,
       lastCycleAt,
+      lastSnipeCycleAt,
+      lastTradeError,
       lastError,
     };
   }

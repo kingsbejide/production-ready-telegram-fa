@@ -1,5 +1,13 @@
 [
   {
+    "name": "cancelsnipe",
+    "file": "src/commands/cancelsnipe.js"
+  },
+  {
+    "name": "confirm",
+    "file": "src/commands/confirm.js"
+  },
+  {
     "name": "help",
     "file": "src/commands/help.js"
   },
@@ -16,8 +24,24 @@
     "file": "src/commands/resume.js"
   },
   {
+    "name": "risk",
+    "file": "src/commands/scan.js"
+  },
+  {
+    "name": "scan",
+    "file": "src/commands/scan.js"
+  },
+  {
     "name": "settings",
     "file": "src/commands/settings.js"
+  },
+  {
+    "name": "snipe",
+    "file": "src/commands/snipe.js"
+  },
+  {
+    "name": "snipes",
+    "file": "src/commands/snipes.js"
   },
   {
     "name": "start",
@@ -26,6 +50,10 @@
   {
     "name": "status",
     "file": "src/commands/status.js"
+  },
+  {
+    "name": "trade",
+    "file": "src/commands/trade.js"
   },
   {
     "name": "unwatch",

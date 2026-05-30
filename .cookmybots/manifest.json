@@ -557,14 +557,22 @@
       }
     },
     "34f610c8-88b5-4506-8a08-131f93022bb3:mps0ec0z:7hdgf7": {
-      "phase": "editing",
+      "phase": "reindex",
       "stage": "chat",
       "runId": "34f610c8-88b5-4506-8a08-131f93022bb3:mps0ec0z:7hdgf7",
       "lastUserMessage": "I want the bot to be able to trade and snipe any ca and fetch me all the security risk that's associated with the CA and decide if it's safe or unsafe",
       "startedAt": "2026-05-30T06:43:41.832Z",
-      "updatedAt": "2026-05-30T07:13:05.886Z",
-      "message": "Preparing workspace for safe edits…",
+      "updatedAt": "2026-05-30T07:13:08.534Z",
+      "message": "Syncing environment template with used env variables…",
       "commands": [
+        {
+          "name": "cancelsnipe",
+          "file": "src/commands/cancelsnipe.js"
+        },
+        {
+          "name": "confirm",
+          "file": "src/commands/confirm.js"
+        },
         {
           "name": "help",
           "file": "src/commands/help.js"
@@ -582,8 +590,24 @@
           "file": "src/commands/resume.js"
         },
         {
+          "name": "risk",
+          "file": "src/commands/scan.js"
+        },
+        {
+          "name": "scan",
+          "file": "src/commands/scan.js"
+        },
+        {
           "name": "settings",
           "file": "src/commands/settings.js"
+        },
+        {
+          "name": "snipe",
+          "file": "src/commands/snipe.js"
+        },
+        {
+          "name": "snipes",
+          "file": "src/commands/snipes.js"
         },
         {
           "name": "start",
@@ -592,6 +616,10 @@
         {
           "name": "status",
           "file": "src/commands/status.js"
+        },
+        {
+          "name": "trade",
+          "file": "src/commands/trade.js"
         },
         {
           "name": "unwatch",
@@ -994,14 +1022,22 @@
     }
   },
   "runStatus": {
-    "phase": "editing",
+    "phase": "reindex",
     "stage": "chat",
     "runId": "34f610c8-88b5-4506-8a08-131f93022bb3:mps0ec0z:7hdgf7",
     "lastUserMessage": "I want the bot to be able to trade and snipe any ca and fetch me all the security risk that's associated with the CA and decide if it's safe or unsafe",
     "startedAt": "2026-05-30T06:43:41.832Z",
-    "updatedAt": "2026-05-30T07:13:05.886Z",
-    "message": "Preparing workspace for safe edits…",
+    "updatedAt": "2026-05-30T07:13:08.534Z",
+    "message": "Syncing environment template with used env variables…",
     "commands": [
+      {
+        "name": "cancelsnipe",
+        "file": "src/commands/cancelsnipe.js"
+      },
+      {
+        "name": "confirm",
+        "file": "src/commands/confirm.js"
+      },
       {
         "name": "help",
         "file": "src/commands/help.js"
@@ -1019,8 +1055,24 @@
         "file": "src/commands/resume.js"
       },
       {
+        "name": "risk",
+        "file": "src/commands/scan.js"
+      },
+      {
+        "name": "scan",
+        "file": "src/commands/scan.js"
+      },
+      {
         "name": "settings",
         "file": "src/commands/settings.js"
+      },
+      {
+        "name": "snipe",
+        "file": "src/commands/snipe.js"
+      },
+      {
+        "name": "snipes",
+        "file": "src/commands/snipes.js"
       },
       {
         "name": "start",
@@ -1029,6 +1081,10 @@
       {
         "name": "status",
         "file": "src/commands/status.js"
+      },
+      {
+        "name": "trade",
+        "file": "src/commands/trade.js"
       },
       {
         "name": "unwatch",

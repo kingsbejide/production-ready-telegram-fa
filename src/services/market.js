@@ -36,24 +36,41 @@ export function parseTarget(input) {
     }
     return { target: raw, targetType: 'url' };
   } catch {
-    return { target: raw, targetType: raw.startsWith('0x') ? 'contract' : 'query' };
+    if (/^0x[a-fA-F0-9]{40}$/.test(raw)) return { target: raw, targetType: 'evm_contract', chainId: cfg.DEFAULT_CHAIN };
+    if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(raw)) return { target: raw, targetType: 'solana_mint', chainId: 'solana' };
+    return { target: raw, targetType: raw.startsWith('0x') ? 'contract' : 'query', chainId: cfg.DEFAULT_CHAIN };
   }
 }
 
 function normalizeDex(pair) {
   if (!pair) return null;
+  const createdAtMs = Number(pair.pairCreatedAt || 0);
   return {
     provider: 'dexscreener',
     chainId: pair.chainId || '',
     dexId: pair.dexId || '',
+    dex: pair.dexId || '',
     pairAddress: pair.pairAddress || '',
+    tokenAddress: pair.baseToken?.address || '',
     baseToken: pair.baseToken || {},
     quoteToken: pair.quoteToken || {},
+    name: pair.baseToken?.name || '',
+    symbol: pair.baseToken?.symbol || '',
+    pair: `${pair.baseToken?.symbol || 'TOKEN'}/${pair.quoteToken?.symbol || ''}`.replace(/\/$/, ''),
     priceUsd: Number(pair.priceUsd || 0),
     liquidityUsd: Number(pair.liquidity?.usd || 0),
     volume24hUsd: Number(pair.volume?.h24 || 0),
     marketCapUsd: Number(pair.marketCap || pair.fdv || 0),
+    fdvUsd: Number(pair.fdv || 0),
+    priceChange5mPct: Number(pair.priceChange?.m5 || 0),
+    priceChange1hPct: Number(pair.priceChange?.h1 || 0),
+    priceChange6hPct: Number(pair.priceChange?.h6 || 0),
     priceChange24hPct: Number(pair.priceChange?.h24 || 0),
+    buys24h: Number(pair.txns?.h24?.buys || 0),
+    sells24h: Number(pair.txns?.h24?.sells || 0),
+    pairCreatedAt: createdAtMs ? new Date(createdAtMs).toISOString() : '',
+    ageHours: createdAtMs ? Math.max(0, (Date.now() - createdAtMs) / 3600000) : null,
+    links: pair.info?.websites || pair.info?.socials || [],
     url: pair.url || '',
   };
 }
@@ -61,18 +78,33 @@ function normalizeDex(pair) {
 function normalizeGecko(row) {
   if (!row?.attributes) return null;
   const a = row.attributes;
+  const createdAt = a.pool_created_at ? new Date(a.pool_created_at) : null;
   return {
     provider: 'geckoterminal',
     chainId: row.relationships?.network?.data?.id || '',
     dexId: row.relationships?.dex?.data?.id || '',
+    dex: row.relationships?.dex?.data?.id || '',
     pairAddress: a.address || row.id || '',
-    baseToken: { symbol: a.name || 'Token' },
+    tokenAddress: '',
+    baseToken: { symbol: a.name || 'Token', name: a.name || '' },
     quoteToken: {},
+    name: a.name || '',
+    symbol: a.name || '',
+    pair: a.name || 'Token',
     priceUsd: Number(a.base_token_price_usd || 0),
     liquidityUsd: Number(a.reserve_in_usd || 0),
     volume24hUsd: Number(a.volume_usd?.h24 || 0),
     marketCapUsd: Number(a.market_cap_usd || a.fdv_usd || 0),
+    fdvUsd: Number(a.fdv_usd || 0),
+    priceChange5mPct: Number(a.price_change_percentage?.m5 || 0),
+    priceChange1hPct: Number(a.price_change_percentage?.h1 || 0),
+    priceChange6hPct: Number(a.price_change_percentage?.h6 || 0),
     priceChange24hPct: Number(a.price_change_percentage?.h24 || 0),
+    buys24h: Number(a.transactions?.h24?.buys || 0),
+    sells24h: Number(a.transactions?.h24?.sells || 0),
+    pairCreatedAt: createdAt ? createdAt.toISOString() : '',
+    ageHours: createdAt ? Math.max(0, (Date.now() - createdAt.getTime()) / 3600000) : null,
+    links: [],
     url: `https://www.geckoterminal.com/${row.relationships?.network?.data?.id || ''}/pools/${a.address || ''}`,
   };
 }

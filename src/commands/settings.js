@@ -7,6 +7,13 @@ const MAP = {
   volume: 'volume24hUsd',
   mcap: 'marketCapUsd',
   speed: 'pollIntervalSec',
+  slippage: 'defaultSlippageBps',
+  maxspend: 'maxSpend',
+  minliquidity: 'minLiquidityUsd',
+  maxselltax: 'maxSellTaxPct',
+  maxbuytax: 'maxBuyTaxPct',
+  minriskscore: 'minRiskScore',
+  snipespeed: 'snipePollIntervalSec',
 };
 
 export default function register(bot, { store }) {
@@ -20,8 +27,8 @@ export default function register(bot, { store }) {
         'Current settings:',
         formatSettings(current),
         '',
-        'Usage: /settings liquidity|price|volume|mcap|speed <number>',
-        'Example: /settings liquidity 25000',
+        'Usage: /settings liquidity|price|volume|mcap|speed|slippage|maxspend|minliquidity|maxselltax|maxbuytax|minriskscore|snipespeed <number>',
+        'Examples: /settings slippage 100, /settings minliquidity 25000, /settings maxselltax 12',
       ].join('\n'));
       return;
     }
@@ -32,11 +39,11 @@ export default function register(bot, { store }) {
     const key = MAP[String(name || '').toLowerCase()];
     const value = Number(valueRaw);
     if (!key || !Number.isFinite(value) || value < 0) {
-      await ctx.reply('Usage: /settings liquidity|price|volume|mcap|speed <number>');
+      await ctx.reply('Usage: /settings liquidity|price|volume|mcap|speed|slippage|maxspend|minliquidity|maxselltax|maxbuytax|minriskscore|snipespeed <number>');
       return;
     }
 
-    const patch = { [key]: key === 'pollIntervalSec' ? Math.max(15, Math.round(value)) : value };
+    const patch = { [key]: key === 'pollIntervalSec' || key === 'snipePollIntervalSec' ? Math.max(10, Math.round(value)) : value };
     await store.setSettings(ctx.chat.id, patch);
     const next = await store.getSettings(ctx.chat.id);
     await ctx.reply(['Settings updated:', formatSettings(next)].join('\n'));
