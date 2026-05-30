@@ -1,0 +1,38 @@
+[
+  {
+    "name": "help",
+    "file": "src/commands/help.js"
+  },
+  {
+    "name": "list",
+    "file": "src/commands/list.js"
+  },
+  {
+    "name": "pause",
+    "file": "src/commands/pause.js"
+  },
+  {
+    "name": "resume",
+    "file": "src/commands/resume.js"
+  },
+  {
+    "name": "settings",
+    "file": "src/commands/settings.js"
+  },
+  {
+    "name": "start",
+    "file": "src/commands/start.js"
+  },
+  {
+    "name": "status",
+    "file": "src/commands/status.js"
+  },
+  {
+    "name": "unwatch",
+    "file": "src/commands/unwatch.js"
+  },
+  {
+    "name": "watch",
+    "file": "src/commands/watch.js"
+  }
+]
