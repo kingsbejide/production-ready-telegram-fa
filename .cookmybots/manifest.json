@@ -2,13 +2,25 @@
   "projectId": "34f610c8-88b5-4506-8a08-131f93022bb3",
   "commands": [
     {
+      "command": "/cancelsnipe",
+      "description": "Cancels an active, pending, or preview-only snipe.",
+      "usage": "/cancelsnipe <id-or-target>",
+      "examples": [
+        "User: /cancelsnipe a1b2c3d4"
+      ],
+      "notes": "In groups, only Telegram chat admins can use this command."
+    },
+    {
+      "command": "/confirm",
+      "description": ""
+    },
+    {
       "command": "/help",
-      "description": "Lists commands, usage, and group admin rules.",
+      "description": "Lists all public commands, examples, safety reminders, and group admin rules.",
       "usage": "/help",
       "examples": [
         "User: /help → Bot: Token Sniper commands..."
       ],
-      "example": "User: /help → Bot: Token Sniper commands...",
       "notes": "Read-only in groups."
     },
     {
@@ -18,7 +30,6 @@
       "examples": [
         "User: /list → Bot: Active watch entries..."
       ],
-      "example": "User: /list → Bot: Active watch entries...",
       "notes": "Read-only and available to regular group members."
     },
     {
@@ -28,7 +39,6 @@
       "examples": [
         "User: /pause → Bot: Alerts are paused..."
       ],
-      "example": "User: /pause → Bot: Alerts are paused...",
       "notes": "In groups, only Telegram chat admins can use this command."
     },
     {
@@ -38,39 +48,83 @@
       "examples": [
         "User: /resume → Bot: Alerts resumed..."
       ],
-      "example": "User: /resume → Bot: Alerts resumed...",
       "notes": "In groups, only Telegram chat admins can use this command."
     },
     {
-      "command": "/settings",
-      "description": "Shows or updates thresholds and polling speed.",
-      "usage": "/settings or /settings liquidity|price|volume|mcap|speed <number>",
+      "command": "/risk",
+      "description": "Alias for /scan.",
+      "usage": "/risk <contract-or-dex-pair-url>",
       "examples": [
-        "User: /settings liquidity 25000",
-        "User: /settings speed 30"
+        "User: /risk 0x1234567890abcdef1234567890abcdef12345678"
       ],
-      "example": "User: /settings liquidity 25000",
+      "notes": "Available to regular group members."
+    },
+    {
+      "command": "/scan",
+      "description": "Runs a read-only contract or DEX pair risk scan and returns SAFE, CAUTION, or UNSAFE.",
+      "usage": "/scan <contract-or-dex-pair-url>",
+      "examples": [
+        "User: /scan 0x1234567890abcdef1234567890abcdef12345678",
+        "User: /scan https://dexscreener.com/ethereum/0xpair"
+      ],
+      "notes": "Available to regular group members."
+    },
+    {
+      "command": "/settings",
+      "description": "Shows or updates alert thresholds and sniper safety settings.",
+      "usage": "/settings or /settings <setting> <number>",
+      "examples": [
+        "User: /settings slippage 100",
+        "User: /settings minliquidity 25000",
+        "User: /settings maxselltax 12"
+      ],
       "notes": "Viewing is read-only. Updating settings is admin-only in groups."
     },
     {
+      "command": "/snipe",
+      "description": "Creates a guarded snipe target after running a fresh risk scan.",
+      "usage": "/snipe <contract-or-url> [amount]",
+      "examples": [
+        "User: /snipe 0x1234567890abcdef1234567890abcdef12345678 0.05"
+      ],
+      "notes": "In groups, only Telegram chat admins can use this command. Requires MongoDB to persist. Trading remains preview-only unless configured."
+    },
+    {
+      "command": "/snipes",
+      "description": "Lists active and recent snipe targets for the current chat.",
+      "usage": "/snipes",
+      "examples": [
+        "User: /snipes → Bot: Snipe targets..."
+      ],
+      "notes": "Read-only and available to regular group members."
+    },
+    {
       "command": "/start",
-      "description": "Shows the welcome message, safety summary, and main commands.",
+      "description": "Shows the welcome message, risk scanning summary, guarded sniping/trading summary, and main commands.",
       "usage": "/start",
       "examples": [
         "User: /start → Bot: Welcome to Token Sniper..."
       ],
-      "example": "User: /start → Bot: Welcome to Token Sniper...",
       "notes": "Also initializes the chat record."
     },
     {
       "command": "/status",
-      "description": "Shows storage mode, polling state, active watch count, cycle count, and last error.",
+      "description": "Shows storage, polling, risk API availability, trading readiness, chain support booleans, active snipe count, and last errors.",
       "usage": "/status",
       "examples": [
         "User: /status → Bot: Token Sniper status..."
       ],
-      "example": "User: /status → Bot: Token Sniper status...",
-      "notes": "Read-only and available to regular group members."
+      "notes": "Read-only and available to regular group members. Never exposes secrets."
+    },
+    {
+      "command": "/trade",
+      "description": "Runs a guarded manual trade preview with a fresh risk scan and explicit confirmation when trading is configured.",
+      "usage": "/trade <buy|sell> <contract-or-url> <amount|percent>",
+      "examples": [
+        "User: /trade buy 0x1234567890abcdef1234567890abcdef12345678 0.05",
+        "User: /trade sell 0x1234567890abcdef1234567890abcdef12345678 50%"
+      ],
+      "notes": "In groups, only Telegram chat admins can use this command. Never silently trades with incomplete configuration."
     },
     {
       "command": "/unwatch",
@@ -79,7 +133,6 @@
       "examples": [
         "User: /unwatch a1b2c3d4"
       ],
-      "example": "User: /unwatch a1b2c3d4",
       "notes": "In groups, only Telegram chat admins can use this command."
     },
     {
@@ -90,8 +143,7 @@
         "User: /watch 0x123...",
         "User: /watch https://dexscreener.com/ethereum/0xpair..."
       ],
-      "example": "User: /watch 0x123...",
-      "notes": "In groups, only Telegram chat admins can use this command."
+      "notes": "Existing behavior is preserved. In groups, only Telegram chat admins can use this command."
     }
   ],
   "aiMessages": [
@@ -102,6 +154,14 @@
     {
       "role": "assistant",
       "content": "Built Token Sniper as a grammY Telegram bot with MongoDB-backed watchlists, settings, polling, provider fallback, admin-only group controls, safe logging, and DOCS.md.\n\nFiles touched (26): .env.sample, DOCS.md, package.json, src/bot.js, src/commands/help.js, src/commands/list.js…\nValidation: ✅ project passes syntax/basic checks after this edit."
+    },
+    {
+      "role": "user",
+      "content": "I want the bot to be able to trade and snipe any ca and fetch me all the security risk that's associated with the CA and decide if it's safe or unsafe"
+    },
+    {
+      "role": "assistant",
+      "content": "Refined the Telegram bot into a security-first CA scanner with guarded snipe and trade preview flows, Mongo-backed scan/snipe/trade persistence, updated status/settings/help/start, safe env fallbacks, and updated docs/env sample.\n\nFiles touched (22): .env.sample, DOCS.md, package.json, src/commands/cancelsnipe.js, src/commands/confirm.js, src/commands/help.js…\nValidation: ✅ project passes syntax/basic checks after this edit."
     }
   ],
   "createdBy": "6a1a85cbf052f0aa1bd17b4b",
@@ -562,7 +622,7 @@
       "runId": "34f610c8-88b5-4506-8a08-131f93022bb3:mps0ec0z:7hdgf7",
       "lastUserMessage": "I want the bot to be able to trade and snipe any ca and fetch me all the security risk that's associated with the CA and decide if it's safe or unsafe",
       "startedAt": "2026-05-30T06:43:41.832Z",
-      "updatedAt": "2026-05-30T07:13:08.534Z",
+      "updatedAt": "2026-05-30T07:13:09.124Z",
       "message": "Syncing environment template with used env variables…",
       "commands": [
         {
@@ -1027,7 +1087,7 @@
     "runId": "34f610c8-88b5-4506-8a08-131f93022bb3:mps0ec0z:7hdgf7",
     "lastUserMessage": "I want the bot to be able to trade and snipe any ca and fetch me all the security risk that's associated with the CA and decide if it's safe or unsafe",
     "startedAt": "2026-05-30T06:43:41.832Z",
-    "updatedAt": "2026-05-30T07:13:08.534Z",
+    "updatedAt": "2026-05-30T07:13:09.124Z",
     "message": "Syncing environment template with used env variables…",
     "commands": [
       {
@@ -1499,8 +1559,8 @@
     {
       "key": "MONGODB_URI",
       "title": "MongoDB URI",
-      "description": "MongoDB connection string used to persist chats, settings, watchlists, snapshots, and alert history.",
-      "usage": "If missing, the bot runs with an in-memory fallback and logs a warning.",
+      "description": "MongoDB connection string used to persist chats, settings, watchlists, scans, snipes, trade history, snapshots, and alerts.",
+      "usage": "If missing, watch alerts keep the existing in-memory fallback, but sniping and trade history persistence are disabled.",
       "howToGet": "Use a MongoDB Atlas or self-hosted MongoDB connection string.",
       "example": "mongodb+srv://user:password@cluster.example/dbname",
       "isSecret": true,
@@ -1509,7 +1569,7 @@
     {
       "key": "POLL_MIN_INTERVAL_SEC",
       "title": "Minimum Poll Interval",
-      "description": "Minimum delay between market polling cycles.",
+      "description": "Minimum delay between market and snipe polling cycles.",
       "usage": "Optional. Defaults to 15 seconds.",
       "howToGet": "Set in environment if you want to tune polling.",
       "example": "15",
@@ -1535,12 +1595,92 @@
       "example": "20",
       "isSecret": false,
       "required": false
+    },
+    {
+      "key": "TRADING_ENABLED",
+      "title": "Trading Enabled",
+      "description": "Controls whether live trading paths can be considered.",
+      "usage": "Optional. Defaults to false. Must be true plus wallet/RPC configured before live execution readiness.",
+      "howToGet": "Set in environment only if you intentionally want guarded trading enabled.",
+      "example": "false",
+      "isSecret": false,
+      "required": false
+    },
+    {
+      "key": "DEFAULT_CHAIN",
+      "title": "Default Chain",
+      "description": "Fallback chain used when a target address does not include chain context.",
+      "usage": "Optional. Defaults to ethereum.",
+      "howToGet": "Set in environment if your default target chain differs.",
+      "example": "ethereum",
+      "isSecret": false,
+      "required": false
+    },
+    {
+      "key": "EVM_RPC_URL",
+      "title": "EVM RPC URL",
+      "description": "RPC URL used to determine EVM trading readiness.",
+      "usage": "Optional. Required for EVM live trading readiness.",
+      "howToGet": "Use your preferred EVM RPC provider.",
+      "example": "https://mainnet.example-rpc.com",
+      "isSecret": true,
+      "required": false
+    },
+    {
+      "key": "SOLANA_RPC_URL",
+      "title": "Solana RPC URL",
+      "description": "RPC URL used to determine Solana trading readiness.",
+      "usage": "Optional. Required for Solana live trading readiness.",
+      "howToGet": "Use your preferred Solana RPC provider.",
+      "example": "https://api.mainnet-beta.solana.com",
+      "isSecret": true,
+      "required": false
+    },
+    {
+      "key": "TRADING_WALLET_PRIVATE_KEY",
+      "title": "Trading Wallet Private Key",
+      "description": "Private key used only to determine guarded live trading readiness and future signing integration.",
+      "usage": "Optional secret. The bot never logs or displays it. If missing, trades and snipes remain preview-only.",
+      "howToGet": "Use a dedicated limited-risk trading wallet, never a primary wallet.",
+      "example": "format varies by chain; never paste a real key into docs",
+      "isSecret": true,
+      "required": false
+    },
+    {
+      "key": "TRADE_MAX_SPEND",
+      "title": "Trade Max Spend",
+      "description": "Default spend amount used by quick snipe flows.",
+      "usage": "Optional. Defaults to 0.05.",
+      "howToGet": "Set in environment or tune per-chat with /settings maxspend.",
+      "example": "0.05",
+      "isSecret": false,
+      "required": false
+    },
+    {
+      "key": "TRADE_DEFAULT_SLIPPAGE_BPS",
+      "title": "Default Slippage BPS",
+      "description": "Default trade slippage in basis points.",
+      "usage": "Optional. Defaults to 100.",
+      "howToGet": "Set in environment or tune per-chat with /settings slippage.",
+      "example": "100",
+      "isSecret": false,
+      "required": false
+    },
+    {
+      "key": "RISK_API_KEY",
+      "title": "Risk API Key",
+      "description": "Optional security provider key. Presence is shown as a boolean in status logs and /status.",
+      "usage": "Optional. If missing, heuristic risk scanning still runs but missing provider data affects verdicts.",
+      "howToGet": "Use the risk provider supplied by your deployment environment if available.",
+      "example": "risk-key-format-only",
+      "isSecret": true,
+      "required": false
     }
   ],
   "commandDocs": [
     {
       "command": "/start",
-      "description": "Shows the welcome message, safety summary, and main commands.",
+      "description": "Shows the welcome message, risk scanning summary, guarded sniping/trading summary, and main commands.",
       "usage": "/start",
       "examples": [
         "User: /start → Bot: Welcome to Token Sniper..."
@@ -1549,7 +1689,7 @@
     },
     {
       "command": "/help",
-      "description": "Lists commands, usage, and group admin rules.",
+      "description": "Lists all public commands, examples, safety reminders, and group admin rules.",
       "usage": "/help",
       "examples": [
         "User: /help → Bot: Token Sniper commands..."
@@ -1564,7 +1704,7 @@
         "User: /watch 0x123...",
         "User: /watch https://dexscreener.com/ethereum/0xpair..."
       ],
-      "notes": "In groups, only Telegram chat admins can use this command."
+      "notes": "Existing behavior is preserved. In groups, only Telegram chat admins can use this command."
     },
     {
       "command": "/unwatch",
@@ -1586,22 +1726,23 @@
     },
     {
       "command": "/settings",
-      "description": "Shows or updates thresholds and polling speed.",
-      "usage": "/settings or /settings liquidity|price|volume|mcap|speed <number>",
+      "description": "Shows or updates alert thresholds and sniper safety settings.",
+      "usage": "/settings or /settings <setting> <number>",
       "examples": [
-        "User: /settings liquidity 25000",
-        "User: /settings speed 30"
+        "User: /settings slippage 100",
+        "User: /settings minliquidity 25000",
+        "User: /settings maxselltax 12"
       ],
       "notes": "Viewing is read-only. Updating settings is admin-only in groups."
     },
     {
       "command": "/status",
-      "description": "Shows storage mode, polling state, active watch count, cycle count, and last error.",
+      "description": "Shows storage, polling, risk API availability, trading readiness, chain support booleans, active snipe count, and last errors.",
       "usage": "/status",
       "examples": [
         "User: /status → Bot: Token Sniper status..."
       ],
-      "notes": "Read-only and available to regular group members."
+      "notes": "Read-only and available to regular group members. Never exposes secrets."
     },
     {
       "command": "/pause",
@@ -1620,6 +1761,62 @@
         "User: /resume → Bot: Alerts resumed..."
       ],
       "notes": "In groups, only Telegram chat admins can use this command."
+    },
+    {
+      "command": "/scan",
+      "description": "Runs a read-only contract or DEX pair risk scan and returns SAFE, CAUTION, or UNSAFE.",
+      "usage": "/scan <contract-or-dex-pair-url>",
+      "examples": [
+        "User: /scan 0x1234567890abcdef1234567890abcdef12345678",
+        "User: /scan https://dexscreener.com/ethereum/0xpair"
+      ],
+      "notes": "Available to regular group members."
+    },
+    {
+      "command": "/risk",
+      "description": "Alias for /scan.",
+      "usage": "/risk <contract-or-dex-pair-url>",
+      "examples": [
+        "User: /risk 0x1234567890abcdef1234567890abcdef12345678"
+      ],
+      "notes": "Available to regular group members."
+    },
+    {
+      "command": "/snipe",
+      "description": "Creates a guarded snipe target after running a fresh risk scan.",
+      "usage": "/snipe <contract-or-url> [amount]",
+      "examples": [
+        "User: /snipe 0x1234567890abcdef1234567890abcdef12345678 0.05"
+      ],
+      "notes": "In groups, only Telegram chat admins can use this command. Requires MongoDB to persist. Trading remains preview-only unless configured."
+    },
+    {
+      "command": "/snipes",
+      "description": "Lists active and recent snipe targets for the current chat.",
+      "usage": "/snipes",
+      "examples": [
+        "User: /snipes → Bot: Snipe targets..."
+      ],
+      "notes": "Read-only and available to regular group members."
+    },
+    {
+      "command": "/cancelsnipe",
+      "description": "Cancels an active, pending, or preview-only snipe.",
+      "usage": "/cancelsnipe <id-or-target>",
+      "examples": [
+        "User: /cancelsnipe a1b2c3d4"
+      ],
+      "notes": "In groups, only Telegram chat admins can use this command."
+    },
+    {
+      "command": "/trade",
+      "description": "Runs a guarded manual trade preview with a fresh risk scan and explicit confirmation when trading is configured.",
+      "usage": "/trade <buy|sell> <contract-or-url> <amount|percent>",
+      "examples": [
+        "User: /trade buy 0x1234567890abcdef1234567890abcdef12345678 0.05",
+        "User: /trade sell 0x1234567890abcdef1234567890abcdef12345678 50%"
+      ],
+      "notes": "In groups, only Telegram chat admins can use this command. Never silently trades with incomplete configuration."
     }
   ]
 }
